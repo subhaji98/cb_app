@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% set active_page = 'outlets' %}
+{% block title %}Outlets — CB{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Outlets</h1>
+    <div class="subtitle">All California Burrito store locations</div>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label>City</label>
+    <select name="city" class="form-input" onchange="this.form.submit()">
+      <option value="">All Cities</option>
+      {% for c in cities %}
+      <option value="{{ c }}" {{ 'selected' if city==c else '' }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-count">{{ outlets|length }} outlet{{ 's' if outlets|length != 1 else '' }}</div>
+</form>
+
+<div class="card mb-24">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Name</th>
+          <th>City</th>
+          <th>Zone</th>
+          <th>Address</th>
+          <th>Manager</th>
+          <th>Phone</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in outlets %}
+        <tr>
+          <td class="mono">{{ o.code }}</td>
+          <td><b>{{ o.name[:30] }}{% if o.name|length > 30 %}…{% endif %}</b></td>
+          <td>{{ o.city }}</td>
+          <td>{{ o.zonal_office or '—' }}</td>
+          <td class="text-sm">{{ (o.address[:35] or '—') if o.address else '—' }}{% if o.address and o.address|length > 35 %}…{% endif %}</td>
+          <td>{{ o.store_manager or '—' }}</td>
+          <td class="mono">{{ o.contact_phone or '—' }}</td>
+          <td>
+            {% if o.status=='Active' %}<span class="badge badge-green">{{ o.status }}</span>
+            {% else %}<span class="badge badge-grey">{{ o.status }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not outlets %}
+        <tr><td colspan="8" class="text-center text-muted" style="padding:24px;">No outlets found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

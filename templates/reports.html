@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% set active_page = 'reports' %}
+{% block title %}Reports — CB{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Reports</h1>
+    <div class="subtitle">Exportable PM compliance and performance report</div>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label>City</label>
+    <select name="city" class="form-input" onchange="this.form.submit()">
+      <option value="">All Cities</option>
+      {% for c in cities %}
+      <option value="{{ c }}" {{ 'selected' if city==c else '' }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Status</label>
+    <select name="status" class="form-input" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for s in ['Scheduled','Due','Overdue','Completed','Skipped'] %}
+      <option value="{{ s }}" {{ 'selected' if status==s else '' }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Frequency</label>
+    <select name="freq" class="form-input" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for f in ['Daily','Weekly','Monthly','Quarterly','Half-yearly','Yearly'] %}
+      <option value="{{ f }}" {{ 'selected' if freq==f else '' }}>{{ f }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Year</label>
+    <select name="year" class="form-input" onchange="this.form.submit()">
+      {% for y in ['2026','2025'] %}
+      <option value="{{ y }}" {{ 'selected' if year==y else '' }}>{{ y }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-count">{{ rows|length }} record{{ 's' if rows|length != 1 else '' }}</div>
+</form>
+
+<div class="card mb-24">
+  <div class="card-header">
+    PM Compliance Report
+    <button class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
+  </div>
+  <div class="table-wrap">
+    <table id="report-table">
+      <thead>
+        <tr>
+          <th>Outlet</th>
+          <th>City</th>
+          <th>Zone</th>
+          <th>Asset</th>
+          <th>Task</th>
+          <th>Freq</th>
+          <th>Next Due</th>
+          <th>Last Completed</th>
+          <th>Status</th>
+          <th>Overdue (d)</th>
+          <th>Staff</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="{{ 'completed' if r.status=='Completed' else '' }}">
+          <td class="mono">{{ r.outlet }}</td>
+          <td>{{ r.city }}</td>
+          <td>{{ r.zonal_office or '—' }}</td>
+          <td>{{ r.asset_category }}</td>
+          <td class="text-sm">{{ r.task_description[:35] }}{% if r.task_description and r.task_description|length > 35 %}…{% endif %}</td>
+          <td>{{ r.frequency }}</td>
+          <td>{{ r.next_due_date }}</td>
+          <td>{{ r.last_completed_date or '—' }}</td>
+          <td>
+            {% if r.status=='Overdue' %}<span class="badge badge-red">Overdue</span>
+            {% elif r.status=='Due' %}<span class="badge badge-orange">Due</span>
+            {% elif r.status=='Completed' %}<span class="badge badge-green">Completed</span>
+            {% elif r.status=='Scheduled' %}<span class="badge badge-blue">Scheduled</span>
+            {% elif r.status=='Skipped' %}<span class="badge badge-grey">Skipped</span>
+            {% endif %}
+          </td>
+          <td class="text-danger text-sm">{{ r.days_overdue if r.days_overdue else '—' }}</td>
+          <td>{{ r.staff_name or '—' }}</td>
+        </tr>
+        {% endfor %}
+        {% if not rows %}
+        <tr><td colspan="11" class="text-center text-muted" style="padding:24px;">No records found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function exportCSV() {
+  const table = document.getElementById('report-table');
+  const rows = Array.from(table.querySelectorAll('tr'));
+  let csv = '';
+  rows.forEach(row => {
+    const cells = Array.from(row.querySelectorAll('th, td'));
+    csv += cells.map(c => '"' + c.innerText.replace(/"/g,'""') + '"').join(',') + '\n';
+  });
+  const blob = new Blob([csv], {type: 'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'pm_report.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+</script>
+
+{% endblock %}

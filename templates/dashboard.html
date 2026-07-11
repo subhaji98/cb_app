@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% set active_page = 'dashboard' %}
+{% block title %}Dashboard — CB{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <div class="subtitle">Real-time overview across all outlets</div>
+  </div>
+</div>
+
+<!-- ── Stat Cards (clickable) ── -->
+<div class="stats-grid">
+  <a href="/pm-schedules?status=Overdue" class="stat-card red clickable">
+    <div class="stat-value">{{ stats.total_overdue }}</div>
+    <div class="stat-label">PM Overdue</div>
+    <div class="stat-hint">Click to view →</div>
+  </a>
+  <a href="/pm-schedules?status=Due" class="stat-card orange clickable">
+    <div class="stat-value">{{ stats.total_due }}</div>
+    <div class="stat-label">PM Due Soon</div>
+    <div class="stat-hint">Click to view →</div>
+  </a>
+  <a href="/tickets" class="stat-card blue clickable">
+    <div class="stat-value">{{ stats.open_tickets }}</div>
+    <div class="stat-label">Open Tickets</div>
+    <div class="stat-hint">Click to view →</div>
+  </a>
+  <a href="/pm-schedules?status=Scheduled" class="stat-card green clickable">
+    <div class="stat-value">{{ stats.scheduled_count }}</div>
+    <div class="stat-label">PM Scheduled</div>
+    <div class="stat-hint">Click to view →</div>
+  </a>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+  <a href="/outlets" class="stat-card clickable">
+    <div class="stat-value">{{ stats.total_outlets }}</div>
+    <div class="stat-label">Active Outlets</div>
+    <div class="stat-hint">Click to view →</div>
+  </a>
+  <a href="/staff" class="stat-card clickable">
+    <div class="stat-value">{{ stats.total_staff }}</div>
+    <div class="stat-label">Staff</div>
+    <div class="stat-hint">Click to view →</div>
+  </a>
+  <a href="/spare-parts" class="stat-card clickable">
+    <div class="stat-value">{{ stats.total_parts }}</div>
+    <div class="stat-label">Spare Part Types</div>
+    <div class="stat-hint">Click to view →</div>
+  </a>
+</div>
+
+<!-- ── Charts (clickable) ── -->
+<div class="grid-2 mb-24">
+  {% if city_data %}
+  <div class="card">
+    <div class="card-header">Overdue PM by City</div>
+    <div class="card-body">
+      {% for row in city_data %}
+      <a href="/pm-schedules?city={{ row.city }}&status=Overdue" class="progress-row clickable-row">
+        <div class="label-row">
+          <b>{{ row.city }}</b>
+          <span>{{ row.cnt }} overdue</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill red" style="width: {{ (row.cnt / (stats.total_overdue or 1) * 100)|int }}%"></div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if dept_data %}
+  <div class="card">
+    <div class="card-header">Open Tickets by Department</div>
+    <div class="card-body">
+      {% for row in dept_data %}
+      <a href="/tickets" class="progress-row clickable-row">
+        <div class="label-row">
+          <b>{{ row.dept }}</b>
+          <span>{{ row.cnt }} tickets</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill blue" style="width: {{ (row.cnt / (stats.open_tickets or 1) * 100)|int }}%"></div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Overdue Table (rows clickable) ── -->
+<div class="card mb-24">
+  <div class="card-header">
+    Overdue &amp; Due PM Schedules
+    <a href="/pm-schedules?status=Overdue" class="btn btn-sm">View All</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Outlet</th>
+          <th>City</th>
+          <th>Asset</th>
+          <th>Task</th>
+          <th>Staff</th>
+          <th>Frequency</th>
+          <th>Next Due</th>
+          <th>Overdue</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in overdue %}
+        <tr class="clickable-row" onclick="window.location='/pm-schedules?status={{ r.status }}'">
+          <td class="mono">{{ r.outlet }}</td>
+          <td><a href="/pm-schedules?city={{ r.city }}">{{ r.city }}</a></td>
+          <td><a href="/pm-schedules?asset={{ r.asset_category }}">{{ r.asset_category }}</a></td>
+          <td>{{ r.task_description[:40] }}{% if r.task_description|length > 40 %}…{% endif %}</td>
+          <td>{{ r.staff_name or '—' }}</td>
+          <td><a href="/pm-schedules?freq={{ r.frequency }}">{{ r.frequency }}</a></td>
+          <td>{{ r.next_due_date }}</td>
+          <td class="text-danger text-sm">{{ r.days_overdue }}d</td>
+          <td>
+            {% if r.status == 'Overdue' %}
+            <span class="badge badge-red">Overdue</span>
+            {% else %}
+            <span class="badge badge-orange">Due</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not overdue %}
+        <tr><td colspan="9" class="text-center text-muted" style="padding:24px;">No overdue or due schedules — all clear!</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Recent Tickets (if any) ── -->
+{% if recent_tickets %}
+<div class="card mb-24">
+  <div class="card-header">
+    Recent Tickets
+    <a href="/tickets" class="btn btn-sm">View All</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket No</th>
+          <th>Outlet</th>
+          <th>City</th>
+          <th>Asset</th>
+          <th>Description</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Assigned</th>
+          <th>Reported</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in recent_tickets %}
+        <tr class="clickable-row" onclick="window.location='/tickets'">
+          <td class="mono">{{ t.ticket_no }}</td>
+          <td class="mono">{{ t.outlet }}</td>
+          <td><a href="/outlets?city={{ t.city }}">{{ t.city or '—' }}</a></td>
+          <td>{{ t.asset_category or '—' }}</td>
+          <td>{{ t.description[:35] }}{% if t.description and t.description|length > 35 %}…{% endif %}</td>
+          <td>
+            {% if t.priority=='Critical' %}<span class="badge badge-red">{{ t.priority }}</span>
+            {% elif t.priority=='High' %}<span class="badge badge-orange">{{ t.priority }}</span>
+            {% elif t.priority=='Medium' %}<span class="badge badge-blue">{{ t.priority }}</span>
+            {% else %}<span class="badge badge-grey">{{ t.priority }}</span>{% endif %}
+          </td>
+          <td>
+            {% if t.status=='Open' %}<span class="badge badge-red">{{ t.status }}</span>
+            {% elif t.status=='Assigned' %}<span class="badge badge-blue">{{ t.status }}</span>
+            {% elif t.status=='In Progress' %}<span class="badge badge-orange">{{ t.status }}</span>
+            {% elif t.status=='Resolved' %}<span class="badge badge-green">{{ t.status }}</span>
+            {% else %}<span class="badge badge-grey">{{ t.status }}</span>{% endif %}
+          </td>
+          <td>{{ t.assignee_name or '—' }}</td>
+          <td class="text-sm">{{ t.reported_date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set active_page = 'spares' %}
+{% block title %}Spare Parts — CB{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Spare Parts</h1>
+    <div class="subtitle">Inventory &amp; stock management for maintenance parts</div>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group" style="flex:1;">
+    <label>Search</label>
+    <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="Part code, description, or category...">
+  </div>
+  <button class="btn btn-primary">Search</button>
+</form>
+
+<div class="card mb-24">
+  <div class="card-header">{{ parts|length }} part{{ 's' if parts|length != 1 else '' }} found</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Part Code</th>
+          <th>Description</th>
+          <th>Category</th>
+          <th>Sub-Category</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in parts %}
+        <tr>
+          <td class="mono">{{ p.part_code }}</td>
+          <td>{{ p.description[:50] }}{% if p.description|length > 50 %}…{% endif %}</td>
+          <td>{{ p.category or '—' }}</td>
+          <td>{{ p.sub_category_1 or '—' }}</td>
+        </tr>
+        {% endfor %}
+        {% if not parts %}
+        <tr><td colspan="4" class="text-center text-muted" style="padding:24px;">No parts found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

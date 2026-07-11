@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% set active_page = 'pm' %}
+{% block title %}PM Schedules — CB{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>PM Schedules</h1>
+    <div class="subtitle">Preventive maintenance schedule management</div>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label>City</label>
+    <select name="city" class="form-input" onchange="this.form.submit()">
+      <option value="">All Cities</option>
+      {% for c in cities %}
+      <option value="{{ c }}" {{ 'selected' if city==c else '' }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Status</label>
+    <select name="status" class="form-input" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for s in ['Scheduled','Due','Overdue','Completed','Skipped'] %}
+      <option value="{{ s }}" {{ 'selected' if status==s else '' }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Frequency</label>
+    <select name="freq" class="form-input" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for f in ['Daily','Weekly','Monthly','Quarterly','Half-yearly','Yearly'] %}
+      <option value="{{ f }}" {{ 'selected' if freq==f else '' }}>{{ f }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-count">{{ schedules|length }} schedule{{ 's' if schedules|length != 1 else '' }}</div>
+</form>
+
+<div class="card mb-24">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Outlet</th>
+          <th>City</th>
+          <th>Asset</th>
+          <th>Task</th>
+          <th>Staff</th>
+          <th>Freq</th>
+          <th>Year</th>
+          <th>Next Due</th>
+          <th>Status</th>
+          {% if is_admin %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schedules %}
+        <tr class="{{ 'completed' if s.status=='Completed' else '' }}">
+          <td class="mono">{{ s.outlet }}</td>
+          <td>{{ s.city or '—' }}</td>
+          <td>{{ s.asset_category }}</td>
+          <td>{{ s.task_description[:35] }}{% if s.task_description|length > 35 %}…{% endif %}</td>
+          <td>{{ s.staff_name or '—' }}</td>
+          <td>{{ s.frequency }}</td>
+          <td>{{ s.year }}</td>
+          <td>{{ s.next_due_date }}</td>
+          <td>
+            {% if s.status=='Overdue' %}<span class="badge badge-red">Overdue</span>
+            {% elif s.status=='Due' %}<span class="badge badge-orange">Due</span>
+            {% elif s.status=='Completed' %}<span class="badge badge-green">Completed</span>
+            {% elif s.status=='Scheduled' %}<span class="badge badge-blue">Scheduled</span>
+            {% elif s.status=='Skipped' %}<span class="badge badge-grey">Skipped</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if is_admin and s.status != 'Completed' %}
+            <button class="btn btn-sm btn-success" onclick="openPMModal('{{ s.id }}','{{ s.template_name|default('',true) }}','{{ s.outlet }}','{{ s.next_due_date }}')">Done</button>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not schedules %}
+        <tr><td colspan="10" class="text-center text-muted" style="padding:24px;">No schedules found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Mark-Complete Modal -->
+<div id="pm-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Mark PM Completed</h3>
+      <button class="modal-close" onclick="closePMModal()">&times;</button>
+    </div>
+    <form method="post" action="/pm-schedules/complete">
+      <div class="modal-body">
+        <input type="hidden" name="schedule_id" id="pm-schedule-id">
+        <div class="form-group">
+          <label>Outlet</label>
+          <input type="text" id="pm-outlet" class="form-input" readonly>
+        </div>
+        <div class="form-group">
+          <label>Template</label>
+          <input type="text" id="pm-template" class="form-input" readonly>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Completed Date</label>
+            <input type="date" name="completed_date" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label>Done By</label>
+            <select name="done_by" class="form-input">
+              <option value="">— Select —</option>
+              {% for s in staff_list %}
+              <option value="{{ s.employee_no }}">{{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Result</label>
+          <select name="result" class="form-input">
+            <option value="Pass">Pass</option>
+            <option value="Fail">Fail</option>
+            <option value="Observation">Observation</option>
+            <option value="N/A">N/A</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea name="notes" class="form-input" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="closePMModal()" class="btn">Cancel</button>
+        <button type="submit" class="btn btn-success">Mark Complete</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openPMModal(id, tpl, outlet, due) {
+  document.getElementById('pm-schedule-id').value = id;
+  document.getElementById('pm-template').value = tpl;
+  document.getElementById('pm-outlet').value = outlet;
+  document.getElementById('pm-modal').classList.add('active');
+}
+function closePMModal() {
+  document.getElementById('pm-modal').classList.remove('active');
+}
+document.getElementById('pm-modal').addEventListener('click', function(e) {
+  if (e.target === this) closePMModal();
+});
+</script>
+
+{% endblock %}

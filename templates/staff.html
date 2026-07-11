@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set active_page = 'staff' %}
+{% block title %}Staff — CB{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Staff</h1>
+    <div class="subtitle">Team roster by zonal office</div>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label>Zonal Office</label>
+    <select name="zone" class="form-input" onchange="this.form.submit()">
+      <option value="">All Zones</option>
+      {% for z in zones %}
+      <option value="{{ z.name }}" {{ 'selected' if zone==z.name else '' }}>{{ z.name }} ({{ z.city }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-count">{{ staff|length }} staff</div>
+</form>
+
+<div class="card mb-24">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Emp No</th>
+          <th>Name</th>
+          <th>Designation</th>
+          <th>Specialization</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>Zonal Office</th>
+          <th>Active PMs</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in staff %}
+        <tr>
+          <td class="mono">{{ s.employee_no }}</td>
+          <td><b>{{ s.name }}</b></td>
+          <td>{{ s.designation or '—' }}</td>
+          <td>{{ s.specialization or '—' }}</td>
+          <td class="mono">{{ s.phone or '—' }}</td>
+          <td class="text-sm">{{ s.email or '—' }}</td>
+          <td>{{ s.zonal_office or '—' }}</td>
+          <td class="mono">{{ s.active_pms or 0 }}</td>
+        </tr>
+        {% endfor %}
+        {% if not staff %}
+        <tr><td colspan="8" class="text-center text-muted" style="padding:24px;">No staff found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

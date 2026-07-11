@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — CB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #0f1117;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(232,93,38,0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(244,166,35,0.08), transparent);
+    }
+    .login-wrapper { width: 420px; max-width: 92vw; }
+    .login-card {
+      background: #16181d; border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px; padding: 48px 40px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    }
+    .login-brand { text-align: center; margin-bottom: 40px; }
+    .login-brand img { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 20px; }
+    .login-brand h1 { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+    .login-brand p { font-size: 13px; color: #6b7280; margin-top: 6px; }
+    .login-card .form-group { margin-bottom: 20px; }
+    .login-card .form-group label {
+      display: block; font-size: 12px; font-weight: 600; color: #9ca3af;
+      text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;
+    }
+    .login-card .form-input {
+      width: 100%; padding: 12px 16px; background: #1e2028; border: 1px solid #2a2d37;
+      border-radius: 10px; font-size: 14px; font-family: inherit; color: #f3f4f6;
+      transition: all 0.15s;
+    }
+    .login-card .form-input::placeholder { color: #4b5563; }
+    .login-card .form-input:focus {
+      outline: none; border-color: #e85d26;
+      box-shadow: 0 0 0 3px rgba(232,93,38,0.15);
+    }
+    .login-card .btn-primary {
+      width: 100%; padding: 13px; font-size: 14px; font-weight: 600; margin-top: 8px;
+      border-radius: 10px; background: #e85d26; border: none; color: #fff;
+      cursor: pointer; transition: all 0.15s; font-family: inherit;
+    }
+    .login-card .btn-primary:hover { background: #d14e1c; transform: translateY(-1px); }
+    .login-card .btn-primary:active { transform: translateY(0); }
+    .flash-msg {
+      background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2);
+      color: #f87171; padding: 12px 16px; border-radius: 10px;
+      font-size: 13px; margin-bottom: 20px; text-align: center; font-weight: 500;
+    }
+    .credentials-hint { margin-top: 32px; padding-top: 24px; border-top: 1px solid #2a2d37; }
+    .credentials-hint p {
+      font-size: 10px; color: #4b5563; text-align: center;
+      margin-bottom: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .cred-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+    .cred-table td { padding: 8px 10px; border-bottom: 1px solid #1e2028; color: #6b7280; }
+    .cred-table tr:last-child td { border-bottom: none; }
+    .cred-table td:first-child {
+      font-family: 'SF Mono', 'Consolas', monospace; font-weight: 600; color: #e85d26;
+    }
+    .cred-table td:nth-child(2) { color: #9ca3af; font-family: 'SF Mono', 'Consolas', monospace; }
+    .cred-table td:last-child { font-size: 11px; color: #4b5563; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="{{ url_for('static', filename='logo-login.svg') }}" alt="CB">
+        <h1>California Burrito</h1>
+        <p>Facilities & Asset Management</p>
+      </div>
+
+      {% with messages = get_flashed_messages() %}
+      {% if messages %}
+      <div class="flash-msg">{{ messages[0] }}</div>
+      {% endif %}
+      {% endwith %}
+
+      <form method="post" action="/login">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" class="form-input" placeholder="Enter your username" required autofocus>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" class="form-input" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" class="btn-primary">Sign In</button>
+      </form>    
+    </div>
+  </div>
+</body>
+</html>

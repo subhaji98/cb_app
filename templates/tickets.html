@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% set active_page = 'tickets' %}
+{% block title %}Tickets — CB{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Ticketing</h1>
+    <div class="subtitle">Breakdown &amp; corrective maintenance tickets</div>
+  </div>
+  {% if is_admin %}
+  <button class="btn btn-primary" onclick="document.getElementById('create-ticket-modal').classList.add('active')">+ New Ticket</button>
+  {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label>Status</label>
+    <select name="status" class="form-input" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for s in ['Open','Assigned','In Progress','Resolved','Closed'] %}
+      <option value="{{ s }}" {{ 'selected' if status==s else '' }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Priority</label>
+    <select name="priority" class="form-input" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for p in ['Critical','High','Medium','Low'] %}
+      <option value="{{ p }}" {{ 'selected' if priority==p else '' }}>{{ p }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-count">{{ tickets|length }} ticket{{ 's' if tickets|length != 1 else '' }}</div>
+</form>
+
+<div class="card mb-24">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket No</th>
+          <th>Outlet</th>
+          <th>Asset</th>
+          <th>Description</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Assigned To</th>
+          <th>Reported</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td class="mono">{{ t.ticket_no }}</td>
+          <td class="mono">{{ t.outlet }}</td>
+          <td>{{ t.asset_category }}</td>
+          <td>{{ t.description[:40] }}{% if t.description|length > 40 %}…{% endif %}</td>
+          <td>
+            {% if t.priority=='Critical' %}<span class="badge badge-red">{{ t.priority }}</span>
+            {% elif t.priority=='High' %}<span class="badge badge-orange">{{ t.priority }}</span>
+            {% elif t.priority=='Medium' %}<span class="badge badge-blue">{{ t.priority }}</span>
+            {% else %}<span class="badge badge-grey">{{ t.priority }}</span>{% endif %}
+          </td>
+          <td>
+            {% if t.status=='Open' %}<span class="badge badge-red">{{ t.status }}</span>
+            {% elif t.status=='Assigned' %}<span class="badge badge-blue">{{ t.status }}</span>
+            {% elif t.status=='In Progress' %}<span class="badge badge-orange">{{ t.status }}</span>
+            {% elif t.status=='Resolved' %}<span class="badge badge-green">{{ t.status }}</span>
+            {% elif t.status=='Closed' %}<span class="badge badge-grey">{{ t.status }}</span>
+            {% endif %}
+          </td>
+          <td>{{ t.assigned_to or '—' }}</td>
+          <td class="text-sm">{{ t.reported_date }}</td>
+          <td>
+            {% if is_admin %}
+            <form method="post" action="/tickets/action" style="display:inline;">
+              <input type="hidden" name="ticket_id" value="{{ t.id }}">
+              {% if t.status == 'Open' %}
+              <input type="hidden" name="action" value="start">
+              <button class="btn btn-sm btn-primary">Start</button>
+              {% elif t.status == 'Assigned' %}
+              <input type="hidden" name="action" value="start">
+              <button class="btn btn-sm btn-primary">Start</button>
+              {% elif t.status == 'In Progress' %}
+              <input type="hidden" name="action" value="resolve">
+              <input type="hidden" name="resolution" value="Fixed on-site">
+              <button class="btn btn-sm btn-success">Resolve</button>
+              {% elif t.status == 'Resolved' %}
+              <input type="hidden" name="action" value="close">
+              <button class="btn btn-sm">Close</button>
+              {% elif t.status == 'Closed' %}
+              <input type="hidden" name="action" value="reopen">
+              <button class="btn btn-sm">Reopen</button>
+              {% endif %}
+            </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not tickets %}
+        <tr><td colspan="9" class="text-center text-muted" style="padding:24px;">No tickets found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Ticket Modal -->
+<div id="create-ticket-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Create New Ticket</h3>
+      <button class="modal-close" onclick="document.getElementById('create-ticket-modal').classList.remove('active')">&times;</button>
+    </div>
+    <form method="post" action="/tickets/create">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Outlet</label>
+            <select name="outlet" class="form-input" required>
+              <option value="">— Select —</option>
+              {% for o in outlets %}
+              <option value="{{ o.code }}">{{ o.code }} — {{ o.name[:25] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Asset Category</label>
+            <select name="asset" class="form-input">
+              <option value="">— Select —</option>
+              {% for a in assets %}
+              <option value="{{ a.name }}">{{ a.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" class="form-input" rows="3" required placeholder="Describe the issue..."></textarea>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Department</label>
+            <select name="department" class="form-input">
+              <option value="">— Select —</option>
+              {% for d in ['Facilities','Electrical','Plumbing','HVAC','Kitchen','IT','Carpentry','Painting','Other'] %}
+              <option value="{{ d }}">{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select name="priority" class="form-input">
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="document.getElementById('create-ticket-modal').classList.remove('active')" class="btn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Ticket</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('create-ticket-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('active');
+});
+</script>
+
+{% endblock %}
